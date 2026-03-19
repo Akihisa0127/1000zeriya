@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>1000ゼリヤ</title>
+    <style>
+        :root {
+            --sz-green: #008d36;
+            --sz-red: #e4002b;
+            --sz-white: #ffffff;
+            --sz-bg: #f4f7f0;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+            background-color: var(--sz-bg);
+            color: #333; margin: 0; padding: 20px 15px;
+            display: flex; justify-content: center;
+        }
+        .app-container {
+            max-width: 480px; width: 100%;
+            background: var(--sz-white); border-radius: 28px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+            overflow: hidden; border: 3px solid var(--sz-green);
+            display: flex; flex-direction: column;
+        }
+        header {
+            background: linear-gradient(135deg, var(--sz-green) 0%, #005a22 100%);
+            color: white; padding: 25px 20px; text-align: center;
+        }
+        header h1 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: 4px; text-shadow: 2px 2px 0px rgba(0,0,0,0.2); }
+        
+        .main-content { padding: 25px; min-height: 380px; }
+        #result-display { min-height: 300px; }
+
+        .initial-message {
+            display: flex; align-items: center; justify-content: center;
+            height: 300px; text-align: center; color: #bbb; font-weight: bold; font-size: 1.1rem;
+        }
+
+        .item-row {
+            display: flex; align-items: center; background: #fff;
+            margin-bottom: 12px; padding: 15px; border-radius: 14px;
+            border: 1px solid #e0eec0; box-shadow: 0 4px 8px rgba(0,0,0,0.03);
+            opacity: 0; transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+        .item-row.show { opacity: 1; transform: translateY(0); }
+
+        .code-tag {
+            font-family: 'Courier New', Courier, monospace;
+            background: var(--sz-bg); color: var(--sz-green);
+            padding: 4px 10px; border-radius: 8px; font-weight: 900;
+            margin-right: 15px; border: 1.5px solid var(--sz-green);
+        }
+        .name-box { flex-grow: 1; text-align: left; font-weight: bold; font-size: 1rem; color: #2c3e50; }
+        .price-box { font-weight: 900; color: var(--sz-red); font-size: 1rem; }
+
+        .summary-bar {
+            background: var(--sz-red); color: white; padding: 20px;
+            border-radius: 16px; font-size: 1.6rem; font-weight: 900;
+            display: flex; justify-content: space-between; margin-top: 25px;
+            display: none; box-shadow: 0 6px 15px rgba(228, 0, 43, 0.3);
+        }
+
+        .action-area { padding: 0 25px 30px; }
+        button {
+            width: 100%; background: linear-gradient(to bottom, #4caf50, var(--sz-green));
+            color: white; border: none; padding: 22px; font-size: 1.4rem;
+            font-weight: 900; border-radius: 18px; cursor: pointer;
+            box-shadow: 0 6px 0 #1b5e20; transition: all 0.1s;
+        }
+        button:active { transform: translateY(4px); box-shadow: 0 2px 0 #1b5e20; }
+        .footer-info { font-size: 0.8rem; color: #aaa; margin-top: 15px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header><h1>1000ゼリヤ</h1></header>
+    <div class="main-content">
+        <div id="result-display">
+            <div class="initial-message" id="initMsg">最高の1,000円をセットアップします</div>
+        </div>
+        <div id="summary-bar" class="summary-bar">
+            <span>合計</span><span id="total-val">0円</span>
+        </div>
+        <div class="footer-info">2026.02 Grand Menu</div>
+    </div>
+    <div class="action-area">
+        <button id="spin-btn" onclick="spinGacha()">ガチャを回す</button>
+    </div>
+</div>
+
+<script>
+// 精査済マスターデータ
+const MAINS = [
+  {"c": "2101", "n": "ミラノ風ドリア", "p": 300}, {"c": "2108", "n": "焼きチーズミラノ風ドリア", "p": 350},
+  {"c": "2103", "n": "半熟卵のミラノ風ドリア", "p": 350}, {"c": "2110", "n": "タラコとポップコーンシュリンプのドリア", "p": 400},
+  {"c": "2303", "n": "ペペロンチーノ", "p": 300}, {"c": "2317", "n": "半熟卵のペペロンチーノ", "p": 350},
+  {"c": "2306", "n": "ミートソースボロニア風", "p": 400}, {"c": "2301", "n": "タラコソースシシリー風", "p": 400},
+  {"c": "2304", "n": "パルマ風スパゲッティ", "p": 400}, {"c": "2305", "n": "カルボナーラ", "p": 500},
+  {"c": "2328", "n": "イカの墨入りセピアソース", "p": 500}, {"c": "2310", "n": "スープ入り塩味ボンゴレ", "p": 500},
+  {"c": "2321", "n": "きのことほうれん草のクリームスパゲッティ", "p": 600}, {"c": "2325", "n": "ペンネアラビアータ", "p": 500},
+  {"c": "2203", "n": "マルゲリータピザ", "p": 400}, {"c": "2206", "n": "たっぷりコーンのピザ", "p": 400},
+  {"c": "2208", "n": "ソーセージピザ", "p": 400}, {"c": "2204", "n": "野菜ときのこのピザ", "p": 400}
+];
+
+const SIDES = [
+  {"c": "3110", "n": "フォッカチオ", "p": 150}, {"c": "3111", "n": "ガーリックフォッカチオ", "p": 200},
+  {"c": "3112", "n": "シナモンフォッカチオ", "p": 200}, {"c": "3113", "n": "タラコフォッカチオ", "p": 250},
+  {"c": "3114", "n": "チーズフォッカチオ", "p": 250}, {"c": "1425", "n": "柔らか青豆の温サラダ", "p": 200},
+  {"c": "1403", "n": "ほうれん草のソテー", "p": 200}, {"c": "1413", "n": "キャロットラペ", "p": 200},
+  {"c": "1202", "n": "小エビのサラダ", "p": 350}, {"c": "1209", "n": "チキンのサラダ", "p": 350},
+  {"c": "1301", "n": "コーンクリームスープ", "p": 300}, {"c": "1305", "n": "田舎風ミネストローネ", "p": 300},
+  {"c": "1307", "n": "たまねぎのズッパ", "p": 300}, {"c": "1401", "n": "辛味チキン", "p": 300},
+  {"c": "1404", "n": "ポップコーンシュリンプ", "p": 300}, {"c": "1405", "n": "エスカルゴのオーブン焼き", "p": 400},
+  {"c": "1410", "n": "ムール貝のガーリック焼き", "p": 400}, {"c": "1402", "n": "アロスティチーニ", "p": 400},
+  {"c": "1416", "n": "ポテトのグリル", "p": 300}, {"c": "1407", "n": "チョリソー", "p": 400},
+  {"c": "2403", "n": "イタリアンハンバーグ", "p": 500}, {"c": "2402", "n": "若鶏のディアボラ風", "p": 500},
+  {"c": "2406", "n": "ハンバーグ", "p": 400}, {"c": "2407", "n": "ディアボラ風ハンバーグ", "p": 500},
+  {"c": "2404", "n": "柔らかチキンのチーズ焼き", "p": 500}
+];
+
+const TOPPINGS = [
+  {"c": "4304", "n": "野菜ソース", "p": 100}, {"c": "4307", "n": "粉チーズ", "p": 100},
+  {"c": "4301", "n": "半熟卵", "p": 50}
+];
+
+const DRINKS = [
+  {"c": "3401", "n": "グラスワイン（赤）", "p": 100}, {"c": "3402", "n": "グラスワイン（白）", "p": 100},
+  {"c": "5101", "n": "セットドリンクバー", "p": 200}, {"c": "3403", "n": "デカンタ 250ml（赤）", "p": 200},
+  {"c": "3404", "n": "デカンタ 250ml（白）", "p": 200}, {"c": "3302", "n": "生ビール（グラス）", "p": 300}
+];
+
+const POOL = [
+    ...MAINS.map(i => ({...i, t: 'f'})), 
+    ...SIDES.map(i => ({...i, t: 'f'})),
+    ...TOPPINGS.map(i => ({...i, t: 'f'})), 
+    ...DRINKS.map(i => ({...i, t: 'd'}))
+];
+
+function spinGacha() {
+    const box = document.getElementById('result-display');
+    const bar = document.getElementById('summary-bar');
+    box.innerHTML = '<div class="initial-message">最高のセットを探索中...</div>';
+    bar.style.display = 'none';
+
+    setTimeout(() => {
+        let res = null;
+        for (let i = 0; i < 15000; i++) {
+            let tmpRes = []; let sum = 0; let hasD = false;
+            const m = MAINS[Math.floor(Math.random() * MAINS.length)];
+            tmpRes.push(m); sum += m.p;
+            let count = 0;
+            while (sum < 1000 && count < 60) {
+                const p = POOL[Math.floor(Math.random() * POOL.length)];
+                if (p.t === 'd' && hasD) { count++; continue; }
+                if (sum + p.p <= 1000) { tmpRes.push(p); sum += p.p; if (p.t === 'd') hasD = true; }
+                count++;
+            }
+            if (sum === 1000) { res = tmpRes; break; }
+        }
+        if (res) startShow(res);
+        else box.innerHTML = '<div class="initial-message" style="color:red;">探索失敗。もう一度！</div>';
+    }, 50);
+}
+
+function startShow(items) {
+    const box = document.getElementById('result-display');
+    const bar = document.getElementById('summary-bar');
+    const val = document.getElementById('total-val');
+    box.innerHTML = '';
+    bar.style.display = 'flex';
+    val.innerText = '0円';
+
+    let currentSum = 0;
+    items.forEach((item, index) => {
+        setTimeout(() => {
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.innerHTML = `<span class="code-tag">${item.c}</span><span class="name-box">${item.n}</span><span class="price-box">${item.p}円</span>`;
+            box.appendChild(row);
+            setTimeout(() => row.classList.add('show'), 10);
+            currentSum += item.p;
+            val.innerText = currentSum + '円';
+        }, index * 200);
+    });
+}
+</script>
+</body>
+</html>
