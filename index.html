@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="logo.png">
     <title>1000ゼリヤ</title>
     <style>
         :root {
@@ -22,22 +25,26 @@
             max-width: 480px; width: 100%;
             background: var(--sz-white); border-radius: 28px;
             box-shadow: 0 15px 40px rgba(0,0,0,0.12);
-            overflow: hidden; border: 3px solid var(--sz-green);
+            overflow: hidden; border: 4px solid var(--sz-green);
             display: flex; flex-direction: column;
         }
         header {
             background: linear-gradient(135deg, var(--sz-green) 0%, #005a22 100%);
-            color: white; padding: 25px 20px; text-align: center;
+            color: white; padding: 15px 20px; text-align: center;
         }
-        header h1 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: 4px; text-shadow: 2px 2px 0px rgba(0,0,0,0.2); }
+        header h1 { margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: 3px; text-shadow: 2px 2px 0px rgba(0,0,0,0.2); }
         
-        .main-content { padding: 25px; min-height: 380px; }
-        #result-display { min-height: 300px; }
+        /* メインコンテンツエリア：高さをしっかり確保 */
+        .main-content { padding: 25px; min-height: 400px; display: flex; flex-direction: column; }
+        #result-display { flex-grow: 1; }
 
-        .initial-message {
-            display: flex; align-items: center; justify-content: center;
-            height: 300px; text-align: center; color: #bbb; font-weight: bold; font-size: 1.1rem;
+        /* 初期画面：ロゴに十分な上下マージン（抽選ページと同等の高さ）を確保 */
+        .start-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 350px; /* 抽選エリアと高さを合わせる */
+            text-align: center;
         }
+        .app-logo { max-width: 250px; width: 80%; }
 
         .item-row {
             display: flex; align-items: center; background: #fff;
@@ -60,7 +67,7 @@
         .summary-bar {
             background: var(--sz-red); color: white; padding: 20px;
             border-radius: 16px; font-size: 1.6rem; font-weight: 900;
-            display: flex; justify-content: space-between; margin-top: 25px;
+            display: flex; justify-content: space-between; margin-top: 15px;
             display: none; box-shadow: 0 6px 15px rgba(228, 0, 43, 0.3);
         }
 
@@ -72,7 +79,7 @@
             box-shadow: 0 6px 0 #1b5e20; transition: all 0.1s;
         }
         button:active { transform: translateY(4px); box-shadow: 0 2px 0 #1b5e20; }
-        .footer-info { font-size: 0.8rem; color: #aaa; margin-top: 15px; text-align: center; }
+        .footer-info { font-size: 0.75rem; color: #aaa; margin-top: 15px; text-align: center; }
     </style>
 </head>
 <body>
@@ -81,12 +88,14 @@
     <header><h1>1000ゼリヤ</h1></header>
     <div class="main-content">
         <div id="result-display">
-            <div class="initial-message" id="initMsg">最高の1,000円をセットアップします</div>
+            <div class="start-screen" id="initialState">
+                <img src="logo.png" alt="1000 Zeriya Logo" class="app-logo">
+            </div>
         </div>
         <div id="summary-bar" class="summary-bar">
             <span>合計</span><span id="total-val">0円</span>
         </div>
-        <div class="footer-info">2026.02 Grand Menu</div>
+        <div class="footer-info">2026.02 Grand Menu準拠</div>
     </div>
     <div class="action-area">
         <button id="spin-btn" onclick="spinGacha()">ガチャを回す</button>
@@ -94,7 +103,6 @@
 </div>
 
 <script>
-// 精査済マスターデータ
 const MAINS = [
   {"c": "2101", "n": "ミラノ風ドリア", "p": 300}, {"c": "2108", "n": "焼きチーズミラノ風ドリア", "p": 350},
   {"c": "2103", "n": "半熟卵のミラノ風ドリア", "p": 350}, {"c": "2110", "n": "タラコとポップコーンシュリンプのドリア", "p": 400},
@@ -144,26 +152,34 @@ const POOL = [
 function spinGacha() {
     const box = document.getElementById('result-display');
     const bar = document.getElementById('summary-bar');
-    box.innerHTML = '<div class="initial-message">最高のセットを探索中...</div>';
+    const initialState = document.getElementById('initialState');
+    
+    if (initialState) initialState.style.display = 'none';
+    box.innerHTML = '';
     bar.style.display = 'none';
 
     setTimeout(() => {
         let res = null;
-        for (let i = 0; i < 15000; i++) {
+        for (let i = 0; i < 20000; i++) {
             let tmpRes = []; let sum = 0; let hasD = false;
             const m = MAINS[Math.floor(Math.random() * MAINS.length)];
             tmpRes.push(m); sum += m.p;
+            
             let count = 0;
             while (sum < 1000 && count < 60) {
                 const p = POOL[Math.floor(Math.random() * POOL.length)];
                 if (p.t === 'd' && hasD) { count++; continue; }
-                if (sum + p.p <= 1000) { tmpRes.push(p); sum += p.p; if (p.t === 'd') hasD = true; }
+                if (sum + p.p <= 1000) { 
+                    tmpRes.push(p); 
+                    sum += p.p; 
+                    if (p.t === 'd') hasD = true; 
+                }
                 count++;
             }
             if (sum === 1000) { res = tmpRes; break; }
         }
         if (res) startShow(res);
-        else box.innerHTML = '<div class="initial-message" style="color:red;">探索失敗。もう一度！</div>';
+        else box.innerHTML = '<div class="item-row" style="color:red; justify-content:center;">探索失敗。もう一度！</div>';
     }, 50);
 }
 
